@@ -15,6 +15,7 @@ scraper-fahorro/
       default.js
       fahorro.js
       bodegaaurrera.js
+      bodegaaurrera-new.js
       soriana.js
       merco.js
       farmaciasguadalajara.js
@@ -157,6 +158,12 @@ Para Farmacias Guadalajara con boton `Ver mas productos`:
 curl "http://localhost:3005/scrape?url=https%3A%2F%2Fwww.farmaciasguadalajara.com%2Fsuper%2Fbebes%2Fformulas-infantiles&autoScroll=true&clickLoadMore=true&waitBeforeCaptureMs=5000&maxLoadMoreClicks=10"
 ```
 
+Farmacias Guadalajara se abre por defecto con el perfil limpio de Chrome `Profile 4` para evitar `ERR_HTTP2_PROTOCOL_ERROR` del perfil principal. Asegurate de cargar la extension tambien en ese perfil (`Scrapper`). Puedes forzar otro perfil asi:
+
+```powershell
+curl "http://localhost:3005/scrape?url=https%3A%2F%2Fwww.farmaciasguadalajara.com%2Fsuper%2Fbebes%2Fformulas-infantiles&chromeProfile=Profile%204"
+```
+
 El backend hace esto:
 
 1. Registra un job pendiente para esa URL.
@@ -193,6 +200,8 @@ curl http://localhost:3005/scrape-active-urls
 Por defecto este endpoint usa `saveDb=true`, crea un job por URL y abre cada URL en Chrome con una pausa de 1.5 segundos entre tabs.
 Al terminar cada scrape automatico, la extension cierra la pestaña. Puedes evitarlo con `closeTab=false`.
 
+Para Bodega Aurrera (`bodegaaurrera.com.mx`), Merco (`adomicilio.merco.mx`) y Soriana (`soriana.com`), `/scrape-active-urls` espera automaticamente a que termine el job antes de abrir la siguiente URL. Esto evita abrir lotes de pestañas a la vez y permite terminar paginacion/carga antes de continuar.
+
 Parametros utiles:
 
 ```powershell
@@ -203,6 +212,8 @@ curl "http://localhost:3005/scrape-active-urls?limit=5&openDelayMs=2500"
 - `openDelayMs`: espera entre abrir una URL y la siguiente.
 - `saveDb=false`: desactiva guardado en SQL Server.
 - `closeTab=false`: deja abiertas las pestañas al terminar.
+- `waitForCompletion=true`: fuerza abrir una URL y esperar a que termine antes de abrir la siguiente.
+- `jobTimeoutMs`: timeout por URL cuando `waitForCompletion` esta activo. En Bodega Aurrera, Merco y Soriana usa `180000` por defecto.
 - Tambien acepta los mismos parametros de `/scrape`, como `waitBeforeCaptureMs`, `autoScroll`, `autoPaginate`, `clickLoadMore`, `maxScrolls`, `maxPages` y `maxLoadMoreClicks`.
 
 El backend infiere algunos defaults por dominio:
@@ -368,6 +379,7 @@ extension/extractors/
   default.js
   fahorro.js
   bodegaaurrera.js
+  bodegaaurrera-new.js
   soriana.js
   merco.js
   farmaciasguadalajara.js
@@ -376,7 +388,8 @@ extension/extractors/
 Actualmente hay extractores listos para:
 
 - `fahorro`: `fahorro.com`, `www.fahorro.com`
-- `bodegaaurrera`: `bodegaaurrera.com.mx`, `www.bodegaaurrera.com.mx`, `despensa.bodegaaurrera.com.mx`
+- `bodegaaurrera`: `despensa.bodegaaurrera.com.mx`
+- `bodegaaurrera_new`: `bodegaaurrera.com.mx`, `www.bodegaaurrera.com.mx`
 - `soriana`: `soriana.com`, `www.soriana.com`
 - `merco`: `merco.mx`, `www.merco.mx`, `adomicilio.merco.mx`
 - `farmaciasguadalajara`: `farmaciasguadalajara.com`, `www.farmaciasguadalajara.com`
@@ -406,6 +419,14 @@ Parametros de scroll:
 - `scrollStepPx`: pixeles por paso de scroll.
 - `scrollDelayMs`: espera entre pasos.
 - `maxScrolls`: maximo de pasos.
+- `scrollStagnantLimit`: cuantos ciclos sin crecimiento del documento se toleran antes de detener el scroll.
+- `postScrollWaitMs`: espera final despues del scroll antes de capturar.
+
+Merco usa defaults mas amplios para catalogos grandes: `maxScrolls=120`, `scrollDelayMs=1400`, `scrollStagnantLimit=10` y `postScrollWaitMs=6000`. Para paginas muy grandes puedes subirlos:
+
+```powershell
+curl "http://localhost:3005/scrape-active-urls?waitForCompletion=true&jobTimeoutMs=300000&maxScrolls=180&scrollDelayMs=1800&scrollStagnantLimit=15&postScrollWaitMs=10000"
+```
 
 Parametros para botones de carga:
 
@@ -469,7 +490,7 @@ La extraccion de productos es flexible. Busca candidatos con clases que contenga
 - Si `/scrape` abre Chrome pero no guarda JSON, recarga la extension en `chrome://extensions` y confirma que la URL abierta sea exactamente la misma que enviaste al endpoint.
 - Si agregas o modificas extractores, recarga la extension desde `chrome://extensions` antes de probar.
 - Si `saveDb=true` no guarda en SQL Server, revisa `curl http://localhost:3005/db/health` y confirma las variables `SQLSERVER_*`.
-- Si una pagina como Merco trae pocos productos, sube `maxScrolls` o `scrollDelayMs` para dar mas tiempo a la carga progresiva.
+- Si una pagina como Merco trae pocos productos, sube `maxScrolls`, `scrollDelayMs`, `scrollStagnantLimit`, `postScrollWaitMs` y `jobTimeoutMs` para dar mas tiempo a la carga progresiva.
 - Si Farmacias Guadalajara trae pocos productos, sube `maxLoadMoreClicks` o `loadMoreDelayMs`.
 
 ## Comandos Windows

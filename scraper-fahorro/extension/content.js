@@ -115,9 +115,20 @@
   }
 
   function setNativeInputValue(input, value) {
+    const previousValue = input.value;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
     setter.call(input, value);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
+
+    if (input._valueTracker) {
+      input._valueTracker.setValue(previousValue);
+    }
+
+    input.dispatchEvent(new InputEvent("input", {
+      bubbles: true,
+      cancelable: true,
+      data: String(value),
+      inputType: "insertText"
+    }));
     input.dispatchEvent(new Event("change", { bubbles: true }));
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true }));
     input.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", code: "Enter", bubbles: true }));
@@ -491,6 +502,10 @@
   }
 
   async function openBodegaStoreDrawer() {
+    if (await waitUntilTextVisible(["elegir tienda"], 1000)) {
+      return;
+    }
+
     const locationHeader = await waitForElementByText("button, [role='button'], div, span", ["elige como quieres recibir el pedido"], 8000);
     if (locationHeader) {
       clickElement(findClickableFromElement(locationHeader));

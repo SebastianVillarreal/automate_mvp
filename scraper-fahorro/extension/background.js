@@ -10,6 +10,7 @@ async function injectContentScript(tabId) {
       "extractors/default.js",
       "extractors/fahorro.js",
       "extractors/bodegaaurrera.js",
+      "extractors/bodegaaurrera-new.js",
       "extractors/soriana.js",
       "extractors/merco.js",
       "extractors/farmaciasguadalajara.js",

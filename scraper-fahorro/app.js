@@ -150,8 +150,17 @@ function isSorianaUrl(targetUrl) {
   }
 }
 
+function isBodegaAurreraUrl(targetUrl) {
+  try {
+    const hostname = new URL(targetUrl).hostname.toLowerCase();
+    return hostname === "bodegaaurrera.com.mx" || hostname.endsWith(".bodegaaurrera.com.mx");
+  } catch (_error) {
+    return false;
+  }
+}
+
 function shouldWaitForActiveUrl(targetUrl) {
-  return isMercoUrl(targetUrl) || isSorianaUrl(targetUrl);
+  return isMercoUrl(targetUrl) || isSorianaUrl(targetUrl) || isBodegaAurreraUrl(targetUrl);
 }
 
 function isTerminalJobStatus(status) {

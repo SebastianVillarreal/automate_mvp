@@ -155,8 +155,6 @@
   window.DomExtractor.registerExtractor({
     id: "bodegaaurrera",
     domains: [
-      "bodegaaurrera.com.mx",
-      "www.bodegaaurrera.com.mx",
       "despensa.bodegaaurrera.com.mx"
     ],
     extract,
